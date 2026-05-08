@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+
+<meta charset="UTF-8">
+
+<title>Absensi QR</title>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+
+body{
+  margin:0;
+  background:#0f172a;
+  color:white;
+  font-family:Arial;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  min-height:100vh;
+  gap:20px;
+}
+
+canvas{
+  background:white;
+  padding:20px;
+  border-radius:20px;
+}
+
+input,select,button{
+  width:300px;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+}
+
+button{
+  background:#2563eb;
+  color:white;
+  cursor:pointer;
+}
+
+#reader{
+  width:300px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>Sistem Absensi QR</h1>
+
+<canvas id="qrcode"></canvas>
+
+<h2 id="timer">15</h2>
+
+<div id="reader"></div>
+
+<input
+  type="text"
+  id="nama"
+  placeholder="Nama Staff"
+/>
+
+<select id="divisi">
+
+<option>Acara</option>
+<option>Konsumsi</option>
+<option>Keamanan</option>
+<option>Perlengkapan</option>
+<option>Dokumentasi</option>
+
+</select>
+
+<button onclick="submitAttendance()">
+Submit Absensi
+</button>
+
+<script>
+
+const WEBAPP_URL =
+'https://script.google.com/macros/s/AKfycbxRDjF8VqE64yDYPiHeK40oJx-UA_eLx2_ecdZVJtDXw-TkVc4c3ovkOkbt4TSz4gI/exec'
+
+let scannedToken = ''
+
+async function loadQR(){
+
+  const response =
+    await fetch(
+      `${WEBAPP_URL}?action=token`
+    )
+
+  const data =
+    await response.json()
+
+  const canvas =
+    document.getElementById('qrcode')
+
+  QRCode.toCanvas(
+    canvas,
+    data.token,
+    {
+      width:250
+    }
+  )
+
+}
+
+loadQR()
+
+let time = 15
+
+setInterval(() => {
+
+  time--
+
+  document.getElementById('timer')
+    .innerText = time
+
+  if(time <= 0){
+
+    location.reload()
+
+  }
+
+},1000)
+
+function onScanSuccess(decodedText){
+
+  scannedToken = decodedText
+
+  alert('QR berhasil discan')
+
+}
+
+const html5QrCode =
+  new Html5Qrcode("reader")
+
+html5QrCode.start(
+  { facingMode: "environment" },
+  {
+    fps:10,
+    qrbox:250
+  },
+  onScanSuccess
+)
+
+async function submitAttendance(){
+
+  const nama =
+    document.getElementById('nama').value
+
+  const divisi =
+    document.getElementById('divisi').value
+
+  const response =
+    await fetch(WEBAPP_URL,{
+
+      method:'POST',
+
+      body:JSON.stringify({
+
+        nama,
+        divisi,
+        token:scannedToken
+
+      })
+
+    })
+
+  const data =
+    await response.json()
+
+  alert(data.message)
+
+}
+
+</script>
+
+</body>
+</html>
